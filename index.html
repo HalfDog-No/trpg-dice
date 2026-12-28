@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>跑团骰子</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+      line-height: 1.6;
+      background: #f4f4f5;
+      color: #18181b;
+    }
+
+    main {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 26px;
+    }
+
+    .hint {
+      margin: 0 0 20px;
+      color: #71717a;
+      font-size: 14px;
+    }
+
+    form {
+      display: flex;
+      gap: 10px;
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 13px 14px;
+      border: 1px solid #a1a1aa;
+      border-radius: 10px;
+      font-size: 18px;
+      background: #ffffff;
+      color: inherit;
+    }
+
+    button {
+      padding: 13px 22px;
+      border: 0;
+      border-radius: 10px;
+      font-size: 18px;
+      font-weight: 600;
+      background: #2563eb;
+      color: #ffffff;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    #output {
+      min-height: 120px;
+      margin: 20px 0 0;
+      padding: 16px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid #e4e4e7;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: 17px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, "Microsoft YaHei", monospace;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      body {
+        background: #18181b;
+        color: #f4f4f5;
+      }
+
+      .hint {
+        color: #a1a1aa;
+      }
+
+      input {
+        background: #27272a;
+        border-color: #52525b;
+      }
+
+      #output {
+        background: #27272a;
+        border-color: #3f3f46;
+      }
+    }
+
+    @media (max-width: 440px) {
+      form {
+        flex-direction: column;
+      }
+
+      button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>跑团骰子</h1>
+    <p class="hint">支持 3d6、d20、2d6+1d8+3、2d20kh1+5、2d20kl1 等写法。</p>
+
+    <form id="roll-form">
+      <input
+        id="expression"
+        name="expression"
+        type="text"
+        inputmode="text"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        placeholder="例如：3d6 或 2d20kh1+5"
+        aria-label="骰子表达式"
+      >
+      <button type="submit">掷骰</button>
+    </form>
+
+    <pre id="output" aria-live="polite">结果会显示在这里。</pre>
+  </main>
+
+  <script>
+    const form = document.getElementById("roll-form");
+    const input = document.getElementById("expression");
+    const output = document.getElementById("output");
+    const button = form.querySelector("button");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const expr = input.value.trim();
+      if (!expr) {
+        output.textContent = "请输入骰子表达式。";
+        return;
+      }
+
+      button.disabled = true;
+      output.textContent = "掷骰中……";
+
+      try {
+        const response = await fetch("/roll", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ expr }),
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+        if (data.ok) {
+          output.textContent = [...data.lines, `总计：${data.total}`].join("\n");
+        } else {
+          output.textContent = `格式不对：${data.error}`;
+        }
+      } catch (error) {
+        output.textContent = `请求失败：${error.message}`;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
